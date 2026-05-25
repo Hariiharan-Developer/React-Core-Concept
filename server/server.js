@@ -4,9 +4,12 @@ const app = express()
 require('colors')
 require('dotenv').config()
 const Task = require('./model/crud.model')
+const cors = require('cors')
 
 app.use(express.json())
 app.use(express.urlencoded({extended:false}))
+
+app.use(cors())
 // Database :
 const Db = async()=>{
     try{
