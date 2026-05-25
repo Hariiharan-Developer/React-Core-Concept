@@ -26,6 +26,22 @@ app.listen(port,()=>{
 })
 
 // CRUD 
+app.get('/getsingle/:id',async(req,res)=>{
+    try{
+            const{id} = req.params
+    if(!id){
+        return res.status(400).json({message:'Id nt found'})
+    }
+    const exist = await Task.findById(id)
+    if(!exist){
+        return res.status(400).json({message:'task not found'})
+    }
+    res.status(200).json(exist)
+    }catch(err){
+        res.status(400).json({message:err.message})
+    }
+
+})
 app.get('/',async(req,res)=>{
     try{
         const getTask = await Task.find()
