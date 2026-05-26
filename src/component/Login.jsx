@@ -33,6 +33,7 @@ const Login = () => {
 
             alert(data.message)
             localStorage.setItem('token',data.token)
+            console.log(data.token)
             console.log('data', data)
             navigate('/')
         }catch(err){

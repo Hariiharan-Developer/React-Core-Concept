@@ -2,6 +2,7 @@ import { useState } from "react"
 import Create from "./Create"
 
 const Crud = () => {
+    const token = localStorage.getItem('token')
     const [refresh,setRefresh] = useState(false)
     const [data,setData] = useState({
         title:'',
@@ -17,10 +18,14 @@ const Crud = () => {
 
        const res = await fetch('http://localhost:4444',{
             method:'post',
-            headers:{'Content-Type': 'application/json'},
+            headers:{
+                'Content-Type': 'application/json',
+                'Authorization' : `Bearer ${token}`
+                },
             body:JSON.stringify(data)
         })
         const resData =await res.json()
+        console.log(resData)
         if(!res.ok){
             return alert (resData.message)
         }

@@ -148,7 +148,7 @@ app.post('/',protect,async(req,res)=>{
             description,
             user:req.user._id
         })
-        res.json(createTask)
+        res.json({createTask,message:'Task created succesfully'})
     }catch(err){
         res.status(400).json({message:err.message})
     }

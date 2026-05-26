@@ -3,14 +3,18 @@ import {useNavigate} from 'react-router-dom'
 const Create = ({refresh}) => {
     const navigate = useNavigate()
     const [data,setData] = useState([])
-    
+    const token = localStorage.getItem('token')
    async function get(){
-      const res = await  fetch('http://localhost:4444')
-        const data =await res.json()
-        if(!res.ok){
-            return alert (data.message)
+      const res = await  fetch('http://localhost:4444',{
+        method:'get',
+        headers:{
+            Authorization: `Bearer ${token}`,
+            'Content-Type':'application/json'
         }
-        setData(data.getTask)
+      })
+        const data =await res.json()
+        console.log(data)
+        setData(data)
     }
     useEffect(()=>{
     get() 
@@ -18,7 +22,10 @@ const Create = ({refresh}) => {
 
     async function handleDelete(id){
        const res= await fetch(`http://localhost:4444/${id}`,{
-            method:'delete'
+            method:'delete',
+            headers:{
+                'Authorization':`Bearer ${token}`
+            }
         })
         const data = await res.json()        
         if(!res.ok){
