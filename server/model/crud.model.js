@@ -8,6 +8,10 @@ const crudSchema = new mongoose.Schema({
     description:{
         type:String,
         required:[true,'description is required']
+    },
+    user:{
+        type:mongoose.Schema.Types.ObjectId,
+        required:[true,'user is required']
     }
 },{timestamps:true})
 

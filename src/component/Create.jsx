@@ -4,22 +4,29 @@ const Create = ({refresh}) => {
     const navigate = useNavigate()
     const [data,setData] = useState([])
     
-    function get (){
-        fetch('http://localhost:4444')
-        .then(res=>res.json())
-        .then(res=>setData(res.getTask))
-        .catch(err=>console.log(err.message))
+   async function get(){
+      const res = await  fetch('http://localhost:4444')
+        const data =await res.json()
+        if(!res.ok){
+            return alert (data.message)
+        }
+        setData(data.getTask)
     }
     useEffect(()=>{
-   get()    
+    get() 
     },[refresh])
 
-    function handleDelete(id){
-        fetch(`http://localhost:4444/${id}`,{
+    async function handleDelete(id){
+       const res= await fetch(`http://localhost:4444/${id}`,{
             method:'delete'
-        }).then(res=>res.json())
-        .then(()=>{setData(prev=>prev.filter(item=>item._id !== id))})
-        .catch(err=>console.log(err))
+        })
+        const data = await res.json()        
+        if(!res.ok){
+            return alert (data.message)
+        }
+        setData((prev)=>prev.filter(res=>res._id !==id))
+
+        alert(data.message)
         
     }
 

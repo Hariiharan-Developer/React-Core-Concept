@@ -24,17 +24,22 @@ const Update = () => {
         .catch(err=>console.log(err.message))
     },[id])
     
-    function handleUpdate(e){
+    async function handleUpdate(e){
         e.preventDefault()
-        fetch(`http://localhost:4444/${id}`,{
+       const res = await fetch(`http://localhost:4444/${id}`,{
             method:'put',
             headers:{
                 'Content-Type':'application/json'
             },
             body:JSON.stringify(data)
-        }).then(res=>res.json())
-        .then(res=>console.log(res))
-        .catch(err=>console.log(err.message))
+        })
+
+        const data =await res.json()
+        if(!res.ok){
+            return alert(data.message)
+        }
+
+        alert(data.message)
     }
   return (
     <div>

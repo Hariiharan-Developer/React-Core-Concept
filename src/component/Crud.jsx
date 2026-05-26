@@ -12,16 +12,19 @@ const Crud = () => {
         setData((prev)=>({...prev,[e.target.name]:e.target.value}))
     }
 
-    function handleSubmit(e){
+    async function handleSubmit (e){
         e.preventDefault()
 
-        fetch('http://localhost:4444',{
+       const res = await fetch('http://localhost:4444',{
             method:'post',
             headers:{'Content-Type': 'application/json'},
             body:JSON.stringify(data)
-        }).then(res=>res.json())
-        .then(res=>console.log(res))
-        .catch(err=>console.log(err.message))
+        })
+        const resData =await res.json()
+        if(!res.ok){
+            return alert (resData.message)
+        }
+        alert (resData.message)
         setData({
             title:'',
             description:''
