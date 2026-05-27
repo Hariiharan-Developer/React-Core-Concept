@@ -9,12 +9,13 @@ const User = require('./model/user.model')
 const bcrypt = require('bcryptjs')
 const jwt = require('jsonwebtoken')
 const protect = require('./middleware/protect')
+const sendMail = require('./utils/mailer')
 
 app.use(express.json())
 app.use(express.urlencoded({extended:false}))
 
 app.use(cors())
-// Database :
+// Database :-----------------------------------------------------------
 const Db = async()=>{
     try{
         await mongoose.connect(process.env.MONGO_URI)
@@ -32,7 +33,7 @@ app.listen(port,()=>{
 const genToken = (id)=>{
     return jwt.sign({id},process.env.JWT_SECRET,{expiresIn:'30d'})
 }
-//AUTH : Register
+//AUTH : Register--------------------------------------------------------------
 app.post('/register',async(req,res)=>{
     try{
         const {name,email,password} = req.body
@@ -62,7 +63,7 @@ app.post('/register',async(req,res)=>{
     }
 })
 
-// Auth GET USER :
+// Auth GET USER :--------------------------------------------
 app.get('/getUser',protect,async(req,res)=>{
     try{
        if(!req.user){
@@ -74,7 +75,7 @@ app.get('/getUser',protect,async(req,res)=>{
     }
 })
 
-//AUTH LOGIN :
+//AUTH LOGIN :----------------------------------------------------
 app.post('/login',async(req,res)=>{
     try{
         const{email,password} = req.body
@@ -100,7 +101,134 @@ app.post('/login',async(req,res)=>{
         res.status(400).json({message:err.message})
     }
 })
+
+//UPDATE USER :
+// app.put('/updateUser',protect,async(req,res)=>{
+//     try{
+//         const {name,email,password} = req.body
+
+        
+//         const user = await User.findById(req.user._id)
+//         if(!user){
+//            return res.status(400).json({message:'user not found'})
+//         }
+//         console.log(user)
+
+//         if(name) user.name = name
+//        if(email){
+//         const existingUser = await User.findOne({email})
+//          if (existingUser && existingUser._id.toString() !== user._id.toString()) {
+//                 return res.status(400).json({ message: 'email already in use' });
+//             }
+//             user.email = email
+//        }
+//         if(password){  
+//                 const hashPassword = await bcrypt.hash(password,10)
+//                 user.password = hashPassword 
+//         }
+//         await user.save()
+//         res.status(200).json({message:'user updated',user})
+//     }catch(err){
+//        return res.status(400).json({message:err.message})
+//     }
+// })
+
+
+app.use('/updateUser',protect,async(req,res)=>{
+    try {
+        const {name,email,password} = req.body
+        const user = await User.findById(req.user._id)
+        if(!user){
+            return res.status(400).json({message:'user not found'})
+        }
+        
+        if(name) user.name = name
+        if(email){
+             const existingUser = await User.findOne({email})
+             if(existingUser && existingUser._id.toString() !== user._id.toString()){
+                return res.status(400).json({message:'email id already in use'})
+             }
+        } user.email = email
+        if(password){
+            const hashPassword = await bcrypt.hash(password,10)
+            user.password = hashPassword
+        }
+        await user.save()
+        res.status(200).json({message:'updated successfully',user})
+    } catch (error) {
+        return res.status(400).json({messae:error.message})
+    }
+})
+//Delete User :
+app.delete('/deleteUser',protect,async(req,res)=>{
+    try{
+            const user = await User.findById(req.user._id)
+            if(!user){
+                return res.status(400).json({message:'user not found'})
+            }
+            await User.findByIdAndDelete(req.user._id)
+            res.status(200).json({message:'user deleted successfully'})
+    }catch(err){
+        return res.status(400).json({message:err.message})
+    }
+})
+//OTP 
+app.post('/forgot-password',protect,async(req,res)=>{
+    try{
+        const{email} = req.body
+        if(!email){
+            return res.status(400).json({message:'email is mandatory'})
+        }
+        const user = await User.findOne({email})
+        if(!user){
+            return res.status(400).json({message:'user not found'})
+        }
+        if(req.user._id.toString() !== user._id.toString()){
+            return res.status(400).json({message:'unauthorized user'})
+        }
+        const GenOTP = Math.floor(100000+Math.random()*900000).toString()
+        user.otp = GenOTP
+        user.Expires = Date.now()+5*60*1000
+
+        await user.save()
+
+        await sendMail(
+            email,
+            'Password Reset OTP',
+            `Your OTP is: ${GenOTP}. It will expire in 5 minutes.`
+        )
+        res.status(200).json({message:'otp sent to email please check'})
+
+    }catch(err){
+        res.status(400).json({message:err.message})
+    }
+})
+
+//Verify OTP :
+app.post('/verify-otp',protect,async(req,res)=>{
+    try{
+        const {email,otp} = req.body
+        const user = await User.findOne({email})
+        if(!user){
+            return res.status(400).json({message:'invallid email'})
+        }
+        if(user.otp !==otp){
+            return res.status(400).json({message:'Invalid OTP'})
+        }
+        if(user.Expires < Date.now()){
+            return res.status(400).json({message:'OTP Expired'})
+        }
+        res.status(200).json({message:'OTP Verified successfully'})
+        user.otp = null
+        user.Expires =null
+    }catch(err){
+        return res.status(400).json({message:err.message})
+    }
+})
+// -------------------------------------------------------------
 // CRUD 
+
+//GET SINGLE
 app.get('/getsingle/:id',protect,async(req,res)=>{
     try{
             const{id} = req.params
@@ -116,10 +244,12 @@ app.get('/getsingle/:id',protect,async(req,res)=>{
     }
     res.status(200).json(task)
     }catch(err){
-        res.status(400).json({message:err.message})
+       return res.status(400).json({message:err.message})
     }
 
 })
+
+//GET -----------------------------------------------------
 app.get('/',protect,async(req,res)=>{
     try{
         const getTask = await Task.find({user:req.user._id})
@@ -133,6 +263,8 @@ app.get('/',protect,async(req,res)=>{
     }
 })
 
+
+//POST --------------------------------------------------------------------
 app.post('/',protect,async(req,res)=>{
     try{
         const {title,description} = req.body
@@ -154,6 +286,8 @@ app.post('/',protect,async(req,res)=>{
     }
 })
 
+
+//PUT----------------------------------------------------------------------------
 app.put('/:id',protect,async(req,res)=>{
     try{
     const {id} = req.params
@@ -173,6 +307,8 @@ app.put('/:id',protect,async(req,res)=>{
    
 })
 
+
+//DELETE----------------------------------------------------------------------------
 app.delete('/:id',protect,async(req,res)=>{
     try{
     const {id} = req.params

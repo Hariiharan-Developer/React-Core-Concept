@@ -3,6 +3,7 @@ import { useParams,useNavigate } from "react-router-dom"
 
 
 const Update = () => {
+    const token = localStorage.getItem('token')
     const navigate =useNavigate()
     const {id} = useParams()
     const [data,setData] = useState({
@@ -15,7 +16,12 @@ const Update = () => {
     }
 
     useEffect(()=>{
-        fetch(`http://localhost:4444/getsingle/${id}`)
+        fetch(`http://localhost:4444/getsingle/${id}`,{
+            method:'get',
+            headers:{
+                'Authorization' : `Bearer ${token}`
+            }
+        })
         .then(res=>res.json())
         .then(res=>setData({
             title:res.title,
@@ -29,17 +35,19 @@ const Update = () => {
        const res = await fetch(`http://localhost:4444/${id}`,{
             method:'put',
             headers:{
-                'Content-Type':'application/json'
+                'Content-Type':'application/json',
+                "Authorization":`Bearer ${token}`
             },
             body:JSON.stringify(data)
         })
 
-        const data =await res.json()
+        const resData =await res.json()
         if(!res.ok){
-            return alert(data.message)
+            return alert(resData.message)
         }
 
-        alert(data.message)
+        alert(resData.message)
+        navigate('/crud')
     }
   return (
     <div>
@@ -60,7 +68,7 @@ const Update = () => {
             />
 
             <br/>
-            <button onClick={(()=>navigate('/'))} style={{padding:'10px',margin:'10px',backgroundColor:'black' ,color:'white',borderRadius:'10px'}}>Update</button>
+            <button style={{padding:'10px',margin:'10px',backgroundColor:'black' ,color:'white',borderRadius:'10px'}}>Update</button>
 
         </form>
     </div>
